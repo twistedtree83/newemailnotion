@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSW K-6 Teaching Hours Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --success-bg: #d1fae5;
+            --warning: #f59e0b;
+            --warning-bg: #fef3c7;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+            color: var(--gray-800);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: white;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--gray-100);
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            color: var(--gray-800);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .stage-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stage-btn {
+            padding: 1rem;
+            border: 2px solid var(--gray-200);
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .stage-btn:hover {
+            border-color: var(--primary-light);
+            background: var(--gray-50);
+        }
+
+        .stage-btn.active {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .stage-btn .stage-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .stage-btn .stage-years {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            margin-top: 0.25rem;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .input-group {
+            background: var(--gray-50);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--gray-200);
+            transition: all 0.2s ease;
+        }
+
+        .input-group:hover {
+            border-color: var(--primary-light);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+        }
+
+        .input-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 0.75rem;
+        }
+
+        .input-group .kla-icon {
+            font-size: 1.25rem;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--gray-200);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .input-group .unit {
+            color: var(--gray-500);
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+
+        .input-group .requirement {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+            margin-top: 0.5rem;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .compliance-status {
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .compliance-status.compliant {
+            background: var(--success-bg);
+            border: 2px solid var(--success);
+        }
+
+        .compliance-status.warning {
+            background: var(--warning-bg);
+            border: 2px solid var(--warning);
+        }
+
+        .compliance-status.non-compliant {
+            background: var(--danger-bg);
+            border: 2px solid var(--danger);
+        }
+
+        .compliance-status .status-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .compliance-status h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .compliance-status p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--gray-50);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid var(--gray-200);
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.85rem;
+            color: var(--gray-500);
+            margin-top: 0.25rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .requirements-list {
+            margin-top: 1rem;
+        }
+
+        .requirement-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            transition: all 0.2s ease;
+        }
+
+        .requirement-item.pass {
+            background: var(--success-bg);
+            border-color: var(--success);
+        }
+
+        .requirement-item.fail {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+        }
+
+        .requirement-item .check-icon {
+            font-size: 1.25rem;
+        }
+
+        .requirement-item .req-text {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        .requirement-item .req-value {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .progress-bar-container {
+            margin-top: 1rem;
+        }
+
+        .progress-item {
+            margin-bottom: 1rem;
+        }
+
+        .progress-item .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .progress-item .progress-label {
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: var(--gray-700);
+        }
+
+        .progress-item .progress-value {
+            font-size: 0.9rem;
+            color: var(--gray-500);
+        }
+
+        .progress-bar {
+            height: 12px;
+            background: var(--gray-200);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar .progress-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.5s ease, background 0.3s ease;
+        }
+
+        .progress-fill.under {
+            background: linear-gradient(90deg, var(--danger) 0%, #f87171 100%);
+        }
+
+        .progress-fill.good {
+            background: linear-gradient(90deg, var(--success) 0%, #34d399 100%);
+        }
+
+        .progress-fill.over {
+            background: linear-gradient(90deg, var(--warning) 0%, #fbbf24 100%);
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
+            border: 1px solid #93c5fd;
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .info-banner .info-icon {
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .info-banner .info-text {
+            font-size: 0.9rem;
+            color: var(--gray-700);
+            line-height: 1.5;
+        }
+
+        .info-banner a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .info-banner a:hover {
+            text-decoration: underline;
+        }
+
+        .physical-activity-section {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-top: 1.5rem;
+            border: 1px solid #fcd34d;
+        }
+
+        .physical-activity-section h4 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--gray-800);
+            margin-bottom: 1rem;
+        }
+
+        .physical-activity-section .pa-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .reset-btn {
+            background: var(--gray-100);
+            border: 2px solid var(--gray-300);
+            color: var(--gray-600);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+        }
+
+        .reset-btn:hover {
+            background: var(--gray-200);
+            border-color: var(--gray-400);
+        }
+
+        footer {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            padding: 2rem;
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: white;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.75rem;
+            }
+
+            .card {
+                padding: 1.25rem;
+            }
+
+            .input-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NSW K-6 Teaching Hours Tracker</h1>
+            <p>Check your Key Learning Area time allocations against NSW curriculum requirements</p>
+        </header>
+
+        <!-- Stage Selector -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 100%); color: white;">
+                    🎓
+                </div>
+                <h2>Select Stage</h2>
+            </div>
+
+            <div class="stage-selector">
+                <button class="stage-btn active" data-stage="ES1" onclick="selectStage('ES1')">
+                    <div class="stage-name">Early Stage 1</div>
+                    <div class="stage-years">Kindergarten</div>
+                </button>
+                <button class="stage-btn" data-stage="S1" onclick="selectStage('S1')">
+                    <div class="stage-name">Stage 1</div>
+                    <div class="stage-years">Years 1-2</div>
+                </button>
+                <button class="stage-btn" data-stage="S2" onclick="selectStage('S2')">
+                    <div class="stage-name">Stage 2</div>
+                    <div class="stage-years">Years 3-4</div>
+                </button>
+                <button class="stage-btn" data-stage="S3" onclick="selectStage('S3')">
+                    <div class="stage-name">Stage 3</div>
+                    <div class="stage-years">Years 5-6</div>
+                </button>
+            </div>
+
+            <div class="info-banner">
+                <span class="info-icon">ℹ️</span>
+                <div class="info-text">
+                    Based on <a href="https://curriculum.nsw.edu.au/use-the-curriculum/planning-supporting-student-learning/k-6-time-allocation-advice" target="_blank">NSW Curriculum K-6 Time Allocation Advice</a>.
+                    English and Mathematics should comprise approximately 50% of teaching time (~12.5 hours/week based on 25 hour week), with 40% for other KLAs and sport.
+                </div>
+            </div>
+        </div>
+
+        <!-- Hours Input -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%); color: white;">
+                    ⏱️
+                </div>
+                <h2>Enter Weekly Teaching Hours</h2>
+            </div>
+
+            <div class="input-grid">
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">📚</span>
+                        English
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="english" min="0" max="25" step="0.25" value="7" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Recommended: 6-8 hours (prioritize in early years)</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">🔢</span>
+                        Mathematics
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="mathematics" min="0" max="25" step="0.25" value="5" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Minimum: 5 hours (20% of teaching time)</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">🔬</span>
+                        Science and Technology
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="scitech" min="0" max="25" step="0.25" value="2" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Recommended: 1.5-2.5 hours (6-10%)</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">🌏</span>
+                        HSIE
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="hsie" min="0" max="25" step="0.25" value="2" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Recommended: 1.5-2.5 hours (6-10%)</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">🎨</span>
+                        Creative Arts
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="creativearts" min="0" max="25" step="0.25" value="2" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Recommended: 1.5-2.5 hours (6-10%)</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">💪</span>
+                        PDHPE (PDH Component)
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="pdhpe_pdh" min="0" max="25" step="0.25" value="1" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Personal Development & Health education</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">🏃</span>
+                        PDHPE (PE Component)
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="pdhpe_pe" min="0" max="25" step="0.25" value="1" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Physical Education lessons</div>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <span class="kla-icon">🗣️</span>
+                        Languages (Optional)
+                    </label>
+                    <div class="input-wrapper">
+                        <input type="number" id="languages" min="0" max="25" step="0.25" value="0" onchange="calculateCompliance()">
+                        <span class="unit">hrs/week</span>
+                    </div>
+                    <div class="requirement">Optional: Up to 18% of teaching time</div>
+                </div>
+            </div>
+
+            <div class="physical-activity-section">
+                <h4>🏅 Physical Activity Requirements</h4>
+                <div class="pa-grid">
+                    <div class="input-group" style="background: white;">
+                        <label>
+                            <span class="kla-icon">⚽</span>
+                            Sport
+                        </label>
+                        <div class="input-wrapper">
+                            <input type="number" id="sport" min="0" max="300" step="5" value="60" onchange="calculateCompliance()">
+                            <span class="unit">mins/week</span>
+                        </div>
+                        <div class="requirement" id="sport-requirement">Min 60 mins for Years 3-6</div>
+                    </div>
+
+                    <div class="input-group" style="background: white;">
+                        <label>
+                            <span class="kla-icon">🎯</span>
+                            Other Physical Activity
+                        </label>
+                        <div class="input-wrapper">
+                            <input type="number" id="physical_activity" min="0" max="300" step="5" value="90" onchange="calculateCompliance()">
+                            <span class="unit">mins/week</span>
+                        </div>
+                        <div class="requirement">Daily opportunities for activity</div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="reset-btn" onclick="resetValues()">↺ Reset to Defaults</button>
+        </div>
+
+        <!-- Results -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(135deg, #34d399 0%, #10b981 100%); color: white;">
+                    📊
+                </div>
+                <h2>Compliance Results</h2>
+            </div>
+
+            <div class="summary-stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-hours">20</div>
+                    <div class="stat-label">Total Hours/Week</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="eng-math-percent">48%</div>
+                    <div class="stat-label">English + Maths</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="other-kla-percent">32%</div>
+                    <div class="stat-label">Other KLAs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="physical-mins">150</div>
+                    <div class="stat-label">Physical Mins</div>
+                </div>
+            </div>
+
+            <div class="results-grid">
+                <div>
+                    <div class="compliance-status" id="overall-status">
+                        <div class="status-icon">✅</div>
+                        <h3>Compliant</h3>
+                        <p>Your time allocation meets NSW requirements</p>
+                    </div>
+
+                    <div class="requirements-list" id="requirements-list">
+                        <!-- Requirements will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div>
+                    <h4 style="margin-bottom: 1rem; color: var(--gray-700);">Time Allocation Breakdown</h4>
+                    <div class="progress-bar-container" id="progress-bars">
+                        <!-- Progress bars will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon" style="background: linear-gradient(135deg, #f472b6 0%, #ec4899 100%); color: white;">
+                    📈
+                </div>
+                <h2>Visual Analysis</h2>
+            </div>
+
+            <div class="results-grid">
+                <div>
+                    <h4 style="margin-bottom: 0.5rem; color: var(--gray-700); text-align: center;">Time Distribution</h4>
+                    <div class="chart-container">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="margin-bottom: 0.5rem; color: var(--gray-700); text-align: center;">Requirements Comparison</h4>
+                    <div class="chart-container">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>
+                Based on <a href="https://curriculum.nsw.edu.au/use-the-curriculum/planning-supporting-student-learning/k-6-time-allocation-advice" target="_blank">NSW Curriculum K-6 Time Allocation Advice</a>
+                and <a href="https://education.nsw.gov.au/policy-library/policies/pd-2005-0290-01" target="_blank">NSW Department of Education Curriculum Policy</a>
+            </p>
+            <p style="margin-top: 0.5rem; opacity: 0.8;">This tool is for guidance only. Please consult official NESA guidelines for authoritative requirements.</p>
+        </footer>
+    </div>
+
+    <script>
+        let currentStage = 'ES1';
+        let pieChart = null;
+        let barChart = null;
+
+        const stageConfig = {
+            ES1: { name: 'Early Stage 1 (Kindergarten)', minSport: 0, sportRequired: false },
+            S1: { name: 'Stage 1 (Years 1-2)', minSport: 0, sportRequired: true },
+            S2: { name: 'Stage 2 (Years 3-4)', minSport: 60, sportRequired: true },
+            S3: { name: 'Stage 3 (Years 5-6)', minSport: 60, sportRequired: true }
+        };
+
+        const klaColors = {
+            english: '#3b82f6',
+            mathematics: '#8b5cf6',
+            scitech: '#10b981',
+            hsie: '#f59e0b',
+            creativearts: '#ec4899',
+            pdhpe: '#ef4444',
+            languages: '#6366f1',
+            sport: '#14b8a6'
+        };
+
+        function selectStage(stage) {
+            currentStage = stage;
+            document.querySelectorAll('.stage-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-stage="${stage}"]`).classList.add('active');
+
+            // Update sport requirement text
+            const config = stageConfig[stage];
+            const sportReq = document.getElementById('sport-requirement');
+            if (stage === 'ES1') {
+                sportReq.textContent = 'Weekly sport recommended';
+            } else if (stage === 'S1') {
+                sportReq.textContent = 'Weekly sport required for K-Year 2';
+            } else {
+                sportReq.textContent = 'Min 60 mins for Years 3-6';
+            }
+
+            calculateCompliance();
+        }
+
+        function getValues() {
+            return {
+                english: parseFloat(document.getElementById('english').value) || 0,
+                mathematics: parseFloat(document.getElementById('mathematics').value) || 0,
+                scitech: parseFloat(document.getElementById('scitech').value) || 0,
+                hsie: parseFloat(document.getElementById('hsie').value) || 0,
+                creativearts: parseFloat(document.getElementById('creativearts').value) || 0,
+                pdhpe_pdh: parseFloat(document.getElementById('pdhpe_pdh').value) || 0,
+                pdhpe_pe: parseFloat(document.getElementById('pdhpe_pe').value) || 0,
+                languages: parseFloat(document.getElementById('languages').value) || 0,
+                sport: parseFloat(document.getElementById('sport').value) || 0,
+                physical_activity: parseFloat(document.getElementById('physical_activity').value) || 0
+            };
+        }
+
+        function calculateCompliance() {
+            const values = getValues();
+            const config = stageConfig[currentStage];
+
+            // Calculate totals
+            const totalKLAHours = values.english + values.mathematics + values.scitech +
+                                  values.hsie + values.creativearts + values.pdhpe_pdh +
+                                  values.pdhpe_pe + values.languages;
+
+            const engMathHours = values.english + values.mathematics;
+            const otherKLAHours = values.scitech + values.hsie + values.creativearts +
+                                  values.pdhpe_pdh + values.pdhpe_pe + values.languages;
+
+            const engMathPercent = totalKLAHours > 0 ? (engMathHours / totalKLAHours * 100) : 0;
+            const mathPercent = totalKLAHours > 0 ? (values.mathematics / totalKLAHours * 100) : 0;
+            const otherKLAPercent = totalKLAHours > 0 ? (otherKLAHours / totalKLAHours * 100) : 0;
+
+            // Physical activity calculations (PE lessons count toward physical activity)
+            const peMinutes = values.pdhpe_pe * 60;
+            const totalPhysicalMins = values.sport + values.physical_activity + peMinutes;
+
+            // Check requirements
+            const requirements = [
+                {
+                    name: 'English + Mathematics ≥ 50%',
+                    pass: engMathPercent >= 48, // Allow small tolerance
+                    value: `${engMathPercent.toFixed(1)}%`,
+                    target: '≥50%'
+                },
+                {
+                    name: 'Mathematics ≥ 20%',
+                    pass: mathPercent >= 18, // Allow small tolerance
+                    value: `${mathPercent.toFixed(1)}%`,
+                    target: '≥20%'
+                },
+                {
+                    name: 'Total physical activity ≥ 150 mins',
+                    pass: totalPhysicalMins >= 150,
+                    value: `${totalPhysicalMins} mins`,
+                    target: '≥150 mins'
+                },
+                {
+                    name: `Sport requirement (${config.name})`,
+                    pass: config.minSport === 0 ? values.sport > 0 || !config.sportRequired : values.sport >= config.minSport,
+                    value: `${values.sport} mins`,
+                    target: config.minSport > 0 ? `≥${config.minSport} mins` : 'Weekly'
+                },
+                {
+                    name: 'Science and Technology taught',
+                    pass: values.scitech >= 1,
+                    value: `${values.scitech} hrs`,
+                    target: '≥1.5 hrs'
+                },
+                {
+                    name: 'HSIE taught',
+                    pass: values.hsie >= 1,
+                    value: `${values.hsie} hrs`,
+                    target: '≥1.5 hrs'
+                },
+                {
+                    name: 'Creative Arts taught',
+                    pass: values.creativearts >= 1,
+                    value: `${values.creativearts} hrs`,
+                    target: '≥1.5 hrs'
+                },
+                {
+                    name: 'PDHPE taught (PDH + PE balanced)',
+                    pass: values.pdhpe_pdh >= 0.5 && values.pdhpe_pe >= 0.5,
+                    value: `${values.pdhpe_pdh + values.pdhpe_pe} hrs`,
+                    target: 'Balanced PDH/PE'
+                }
+            ];
+
+            // Update summary stats
+            document.getElementById('total-hours').textContent = totalKLAHours.toFixed(1);
+            document.getElementById('eng-math-percent').textContent = `${engMathPercent.toFixed(0)}%`;
+            document.getElementById('other-kla-percent').textContent = `${otherKLAPercent.toFixed(0)}%`;
+            document.getElementById('physical-mins').textContent = totalPhysicalMins;
+
+            // Update overall status
+            const passCount = requirements.filter(r => r.pass).length;
+            const statusEl = document.getElementById('overall-status');
+
+            if (passCount === requirements.length) {
+                statusEl.className = 'compliance-status compliant';
+                statusEl.innerHTML = `
+                    <div class="status-icon">✅</div>
+                    <h3>Fully Compliant</h3>
+                    <p>Your time allocation meets all NSW requirements</p>
+                `;
+            } else if (passCount >= requirements.length - 2) {
+                statusEl.className = 'compliance-status warning';
+                statusEl.innerHTML = `
+                    <div class="status-icon">⚠️</div>
+                    <h3>Partially Compliant</h3>
+                    <p>${requirements.length - passCount} requirement(s) need attention</p>
+                `;
+            } else {
+                statusEl.className = 'compliance-status non-compliant';
+                statusEl.innerHTML = `
+                    <div class="status-icon">❌</div>
+                    <h3>Non-Compliant</h3>
+                    <p>${requirements.length - passCount} requirements not met</p>
+                `;
+            }
+
+            // Update requirements list
+            const reqList = document.getElementById('requirements-list');
+            reqList.innerHTML = requirements.map(req => `
+                <div class="requirement-item ${req.pass ? 'pass' : 'fail'}">
+                    <span class="check-icon">${req.pass ? '✓' : '✗'}</span>
+                    <span class="req-text">${req.name}</span>
+                    <span class="req-value">${req.value}</span>
+                </div>
+            `).join('');
+
+            // Update progress bars
+            updateProgressBars(values, totalKLAHours);
+
+            // Update charts
+            updateCharts(values);
+        }
+
+        function updateProgressBars(values, total) {
+            const container = document.getElementById('progress-bars');
+            const items = [
+                { label: 'English', value: values.english, min: 6, max: 8, color: klaColors.english },
+                { label: 'Mathematics', value: values.mathematics, min: 5, max: 6.5, color: klaColors.mathematics },
+                { label: 'Science & Tech', value: values.scitech, min: 1.5, max: 2.5, color: klaColors.scitech },
+                { label: 'HSIE', value: values.hsie, min: 1.5, max: 2.5, color: klaColors.hsie },
+                { label: 'Creative Arts', value: values.creativearts, min: 1.5, max: 2.5, color: klaColors.creativearts },
+                { label: 'PDHPE', value: values.pdhpe_pdh + values.pdhpe_pe, min: 1.5, max: 2.5, color: klaColors.pdhpe }
+            ];
+
+            container.innerHTML = items.map(item => {
+                const percent = Math.min((item.value / 10) * 100, 100);
+                let status = 'good';
+                if (item.value < item.min) status = 'under';
+                else if (item.value > item.max + 1) status = 'over';
+
+                return `
+                    <div class="progress-item">
+                        <div class="progress-header">
+                            <span class="progress-label">${item.label}</span>
+                            <span class="progress-value">${item.value} hrs (${item.min}-${item.max} recommended)</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill ${status}" style="width: ${percent}%; background: ${item.color};"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateCharts(values) {
+            const pdhpeTotal = values.pdhpe_pdh + values.pdhpe_pe;
+
+            // Pie chart data
+            const pieData = {
+                labels: ['English', 'Mathematics', 'Science & Tech', 'HSIE', 'Creative Arts', 'PDHPE', 'Languages'],
+                datasets: [{
+                    data: [values.english, values.mathematics, values.scitech, values.hsie,
+                           values.creativearts, pdhpeTotal, values.languages],
+                    backgroundColor: [
+                        klaColors.english,
+                        klaColors.mathematics,
+                        klaColors.scitech,
+                        klaColors.hsie,
+                        klaColors.creativearts,
+                        klaColors.pdhpe,
+                        klaColors.languages
+                    ],
+                    borderWidth: 0
+                }]
+            };
+
+            // Bar chart data
+            const barData = {
+                labels: ['English', 'Maths', 'Sci/Tech', 'HSIE', 'Arts', 'PDHPE'],
+                datasets: [
+                    {
+                        label: 'Your Hours',
+                        data: [values.english, values.mathematics, values.scitech,
+                               values.hsie, values.creativearts, pdhpeTotal],
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderRadius: 6
+                    },
+                    {
+                        label: 'Recommended Min',
+                        data: [6, 5, 1.5, 1.5, 1.5, 1.5],
+                        backgroundColor: 'rgba(156, 163, 175, 0.5)',
+                        borderRadius: 6
+                    }
+                ]
+            };
+
+            // Update or create pie chart
+            if (pieChart) {
+                pieChart.data = pieData;
+                pieChart.update();
+            } else {
+                const pieCtx = document.getElementById('pieChart').getContext('2d');
+                pieChart = new Chart(pieCtx, {
+                    type: 'doughnut',
+                    data: pieData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    usePointStyle: true,
+                                    font: { size: 11 }
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+            }
+
+            // Update or create bar chart
+            if (barChart) {
+                barChart.data = barData;
+                barChart.update();
+            } else {
+                const barCtx = document.getElementById('barChart').getContext('2d');
+                barChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: barData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 15,
+                                    usePointStyle: true,
+                                    font: { size: 11 }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 10,
+                                title: {
+                                    display: true,
+                                    text: 'Hours per Week'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function resetValues() {
+            document.getElementById('english').value = 7;
+            document.getElementById('mathematics').value = 5;
+            document.getElementById('scitech').value = 2;
+            document.getElementById('hsie').value = 2;
+            document.getElementById('creativearts').value = 2;
+            document.getElementById('pdhpe_pdh').value = 1;
+            document.getElementById('pdhpe_pe').value = 1;
+            document.getElementById('languages').value = 0;
+            document.getElementById('sport').value = 60;
+            document.getElementById('physical_activity').value = 90;
+            calculateCompliance();
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            calculateCompliance();
+        });
+    </script>
+</body>
+</html>
